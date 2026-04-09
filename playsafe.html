@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:mso="urn:schemas-microsoft-com:office:office" xmlns:msdt="uuid:C2F41010-65B3-11d1-A29F-00AA00C14882">
+<head>
+<meta charset="UTF-8">
+<title>Jeu Playsafe – Pyramide des risques</title>
+
+<style>
+body{
+  font-family: Segoe UI, Arial, sans-serif;
+  background:#f4f4f4;
+  padding:20px;
+}
+.container{
+  max-width:650px;
+  margin:auto;
+  background:#ffffff;
+  padding:20px;
+  border-radius:12px;
+  box-shadow:0 4px 12px rgba(0,0,0,.15);
+}
+h1{margin-top:0;}
+
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-bottom:14px;
+}
+.counter{
+  padding:8px;
+  border-radius:6px;
+  border:1px solid #bbb;
+  display:flex;
+  justify-content:space-between;
+  font-weight:bold;
+}
+.gris{background:#e5e5e5;}
+.orange-clair{background:#ffd8a8;}
+.orange-fonce{background:#ffb347;}
+.rouge-fonce{background:#ff7b7b;color:#fff;}
+.grave{background:#8b0000;color:#fff;grid-column:span 2;}
+
+input,button{
+  width:100%;
+  padding:10px;
+  font-size:16px;
+  margin-top:8px;
+}
+button{
+  background:#333;
+  color:white;
+  border:none;
+  border-radius:6px;
+  cursor:pointer;
+}
+
+.info{
+  margin-top:10px;
+  font-size:14px;
+  color:#555;
+}
+.result{
+  margin-top:14px;
+  padding:18px;
+  border-radius:10px;
+  text-align:center;
+  font-size:18px;
+  font-weight:bold;
+}
+.used{
+  font-size:12px;
+  margin-top:6px;
+  color:#444;
+}
+.stop{
+  color:darkred;
+  font-weight:bold;
+}
+</style>
+
+<!--[if gte mso 9]><xml>
+<mso:CustomDocumentProperties>
+<mso:Confidentiality msdt:dt="string">4170;#Restricted|81fe5a0c-564f-4def-a23f-aa7b980e0e29</mso:Confidentiality>
+<mso:MediaServiceImageTags msdt:dt="string"></mso:MediaServiceImageTags>
+<mso:fb5c60855f3b43c6a5919049eba4a436 msdt:dt="string">Restricted|81fe5a0c-564f-4def-a23f-aa7b980e0e29</mso:fb5c60855f3b43c6a5919049eba4a436>
+<mso:TaxCatchAll msdt:dt="string">4170;#Restricted|81fe5a0c-564f-4def-a23f-aa7b980e0e29</mso:TaxCatchAll>
+<mso:lcf76f155ced4ddcb4097134ff3c332f msdt:dt="string"></mso:lcf76f155ced4ddcb4097134ff3c332f>
+</mso:CustomDocumentProperties>
+</xml><![endif]-->
+</head>
+
+<body>
+<div class="container">
+
+<h1>Jeu Playsafe – Pyramide des risques</h1>
+
+<div class="grid">
+  <div class="counter gris">Gris <span id="c-gris">600</span></div>
+  <div class="counter orange-clair">Presqu'accidents <span id="c-orange-clair">200</span></div>
+  <div class="counter orange-fonce">Premiers soins <span id="c-orange-fonce">30</span></div>
+  <div class="counter rouge-fonce">Accidents déclarés <span id="c-rouge-fonce">10</span></div>
+  <div class="counter grave">Accident grave <span id="c-grave">1</span></div>
+</div>
+
+<input id="number" type="number" placeholder="Saisir un nombre" />
+<button id="drawBtn" type="button">Piocher une case</button>
+
+<div id="info" class="info"></div>
+<div id="result"></div>
+<div id="used" class="used"></div>
+
+</div>
+
+<script>
+let deck, counts, usedNumbers;
+
+// 🔁 Initialisation complète du jeu
+function initGame(){
+  deck = [
+    ...Array(600).fill({key:'gris',label:'Prise de risque sans conséquence',cls:'gris'}),
+    ...Array(200).fill({key:'orangeClair',label:'Presqu’accident',cls:'orange-clair'}),
+    ...Array(30).fill({key:'orangeFonce',label:'Premiers soins',cls:'orange-fonce'}),
+    ...Array(10).fill({key:'rougeFonce',label:'Accident déclaré',cls:'rouge-fonce'}),
+    {key:'grave',label:'ACCIDENT GRAVE',cls:'grave'}
+  ];
+
+  counts = {gris:600,orangeClair:200,orangeFonce:30,rougeFonce:10,grave:1};
+  usedNumbers = [];
+
+  updateUI();
+  document.getElementById("result").innerHTML = "";
+  document.getElementById("used").innerText = "";
+}
+
+// 🎲 Tirage réellement aléatoire
+function draw(){
+  const input = parseInt(document.getElementById("number").value,10);
+
+  if(isNaN(input) || input < 1 || input > deck.length){
+    document.getElementById("info").innerText =
+      `❗ Saisir un nombre entre 1 et ${deck.length}`;
+    return;
+  }
+
+  if(usedNumbers.includes(input)){
+    document.getElementById("info").innerText =
+      `⚠️ Le nombre ${input} a déjà été utilisé`;
+    return;
+  }
+
+  // ✅ Choix aléatoire dans le deck restant
+  const randomIndex = Math.floor(Math.random() * deck.length);
+  const card = deck.splice(randomIndex, 1)[0];
+
+  counts[card.key]--;
+  usedNumbers.push(input);
+
+  document.getElementById("result").innerHTML =
+    `<div class="result ${card.cls}">
+      ${card.label}<br>Numéro : ${input}
+    </div>`;
+
+  document.getElementById("used").innerText =
+    "Nombres déjà utilisés : " + usedNumbers.sort((a,b)=>a-b).join(", ");
+
+  updateUI();
+
+  // 🚨 Reset automatique sur accident grave
+  if(card.key === "grave"){
+    document.getElementById("info").innerHTML =
+      `<span class="stop">🚨 Accident grave – réinitialisation du jeu</span>`;
+    setTimeout(initGame,3000);
+  }
+}
+
+// 🔄 Mise à jour UI
+function updateUI(){
+  document.getElementById("c-gris").innerText = counts.gris;
+  document.getElementById("c-orange-clair").innerText = counts.orangeClair;
+  document.getElementById("c-orange-fonce").innerText = counts.orangeFonce;
+  document.getElementById("c-rouge-fonce").innerText = counts.rougeFonce;
+  document.getElementById("c-grave").innerText = counts.grave;
+
+  document.getElementById("info").innerText =
+    `Cases restantes : ${deck.length} — saisir un nombre entre 1 et ${deck.length}`;
+}
+
+// 🎯 Événements
+document.getElementById("drawBtn").addEventListener("click", draw);
+document.getElementById("number").addEventListener("keydown", e=>{
+  if(e.key === "Enter"){ e.preventDefault(); draw(); }
+});
+
+// ▶️ Lancement initial
+initGame();
+</script>
+
+</body>
+</html>
